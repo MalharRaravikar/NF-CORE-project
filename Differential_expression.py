@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 
-COUNTS = "/Users/malhar/PycharmProjects/PythonProject/Final Project folder/NF-CORE project/RNAseq_outputs/salmon.merged.gene_counts.tsv"
+COUNTS = "/Users/malhar/PycharmProjects/PythonProject/Final_Project_folder/NF-COREproject/RNAseq_outputs/salmon.merged.gene_counts.tsv"
 groups = {"oxLDL": ["SRR32051509", "SRR32051510", "SRR32051511"],
           "Buffer": ["SRR32051512", "SRR32051513", "SRR32051514"]}
 
