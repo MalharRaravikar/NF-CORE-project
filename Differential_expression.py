@@ -1,9 +1,10 @@
 import pandas as pd
 import numpy as np
+import sys
 
-COUNTS = "/Users/malhar/PycharmProjects/PythonProject/Final_Project_folder/NF-COREproject/RNAseq_outputs/salmon.merged.gene_counts.tsv"
-groups = {"oxLDL": ["SRR32051509", "SRR32051510", "SRR32051511"],
-          "Buffer": ["SRR32051512", "SRR32051513", "SRR32051514"]}
+COUNTS = sys.argv[1]
+groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
+          sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
 
 df = pd.read_csv(COUNTS, sep="\t", index_col=0)   # gene_id becomes the row index
 gene_names = df.pop("gene_name")                  # keep names separately, leave only numeric columns
@@ -11,8 +12,8 @@ gene_names = df.pop("gene_name")                  # keep names separately, leave
 # normalize for sequencing depth (counts per million) so samples are comparable
 cpm = df / df.sum() * 1e6
 
-df1 = cpm[groups["oxLDL"]]     # oxLDL samples only
-df2 = cpm[groups["Buffer"]]    # Buffer samples only
+df1 = cpm[groups[sys.argv[2]]]     # oxLDL samples only
+df2 = cpm[groups[sys.argv[6]]]    # Buffer samples only
 
 df1_mean = df1.mean(axis=1)    # one mean per gene
 df2_mean = df2.mean(axis=1)
