@@ -7,60 +7,14 @@ from sklearn.metrics import pairwise_distances
 
 # Adding the sys.argv so I can run configurations. This is to prevent hardcoding
 import sys
-filename1 = "/Users/malhar/PycharmProjects/PythonProject/Final_Project_folder/NF-CORE_project/RNAseq_outputs/salmon.merged.gene_counts.tsv"
+#filename1 = "/Users/malhar/PycharmProjects/PythonProject/Final_Project_folder/NF-CORE_project/RNAseq_outputs/salmon.merged.gene_counts.tsv"
 filename = sys.argv[1]
-
-# reads the CSV
-df = pd.read_csv(filename,sep="\t")
-
-# Extract sample columns; Name contains gene IDs
-sample_cols = [c for c in df.columns if c != "Name"] #Gets the names from column 1
-tpm = df[sample_cols].apply(pd.to_numeric, errors="coerce").fillna(0) #if no name is present, fills NA
-
-# Filter low-expression genes
-keep = (tpm > 1).sum(axis=1) >= 2 # Finds which genes have a tpm value above 1 in at least 2 samples
-tpm_filtered = tpm.loc[keep] #only keeps those genes and discards the low-expressing ones
-
-# Log2-transform TPM
-# Transpose so rows = samples, columns = genes
-X = np.log2(tpm_filtered + 1).T #converts to a log scale and transposes the matrix
-# Run PCA
-pca = PCA(n_components=5) # runs the PCA for the first 5 components
-scores = pca.fit_transform(X) # Runs the PCA on X by learning the principal components and then projecting the samples
-
-
-# Print variance explained by each PC
-print("Explained variance (%):") #this is just a header for non-graph return.
-print(np.round(pca.explained_variance_ratio_ * 100, 2)) #returns the portion of PCA as a percentage to 2 decimal points.
-# Plot the first two principal components
-plt.figure(figsize=(9, 6)) #Makes the figure size
-plt.scatter(scores[:, 0], scores[:, 1]) #Adds each sample point onto the graph
-for i, sample in enumerate(sample_cols): #Adds the name of each sample next to its corresponding dot
-    plt.annotate(sample,(scores[i, 0], scores[i, 1]),fontsize=7)
-
-plt.xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)") #Adds a x-axis
-
-plt.ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)") #Adds a y-axis
-
-plt.title("PCA of log2(TPM + 1) expression") #adds a title
-
-plt.tight_layout() #adjusts the spacing
-
-plt.show() #returns the graph so we can see
-
-
-
-
-# OUTLIER = WT_p18_1
-# Given by ChatGPT using the Euclidean distance formula.
-# Not hardcoded in the code
-
-
-# Code by ChatGPT for PCA without outliers
 
 
 # 1. Load expression data
-df = pd.read_csv(filename,sep="\t") #reads CSV
+df = pd.read_csv(filename, sep="\t", index_col=0)   # first column (gene_id) becomes the row labels
+df = df.select_dtypes(include="number")              # keeps only numeric columns -> the SRR samples
+sample_cols = list(df.columns)                    # now only SRR columns
 
 # Clean column names
 df.columns = (df.columns.astype(str).str.replace("\ufeff", "", regex=False).str.strip())
@@ -164,59 +118,57 @@ variance_df = pd.DataFrame({"Component": [f"PC{i}" for i in range(1, 6)],"Explai
 
 variance_df.to_csv("PCA_explained_variance_no_outlier.csv",index=False) # saves variance
 
-# 8. Define sample groups
+# 8. Define sample groups from the command line (Name=sample1,sample2,...)
+sample_to_group = {}
+args = sys.argv[2:]
+for i in range(0, len(args), 4):          # each group = 1 name + 3 samples
+    name, samples = args[i], args[i + 1:i + 4]
+    for s in samples:
+        sample_to_group[s] = name
+
 def group_for(sample):
-    return "WT" if sample.startswith("WT_") else "LiY"
+    return sample_to_group.get(sample, "unassigned")   # anything not listed gets flagged
 
-def time_for(sample):
-    return "L1" if "_L1_" in sample else "p18"
+group_names = list(dict.fromkeys(sample_to_group.values()))   # keeps the order you typed
+if any(s not in sample_to_group for s in remaining_samples):
+    group_names.append("unassigned")
 
-colors = {"WT": "tab:blue", "LiY": "tab:orange"} #Define color for the graph
-markers = {"L1": "o", "p18": "^"} #Define shape for the graph
+palette = plt.cm.tab10.colors
+colors = {g: palette[i % 10] for i, g in enumerate(group_names)}
 
 # 9. Plot PCA
-fig, ax = plt.subplots(figsize=(9, 6.5)) #start the plot
 
-for group in ["WT", "LiY"]:
-    for timepoint in ["L1", "p18"]:
-        idx = [i for i, s in enumerate(remaining_samples) #identify samples in each category
-            if group_for(s) == group
-            and time_for(s) == timepoint]
+fig, ax = plt.subplots(figsize=(9, 6.5))                       # start the plot
 
-        if not idx:
-            continue
+for group in group_names:
+    idx = [i for i, s in enumerate(remaining_samples) if group_for(s) == group]   # samples in this group
+    if not idx:
+        continue
 
-        ax.scatter( # plot the samples
-            scores[idx, 0], #PC1 samples
-            scores[idx, 1], #PC2 samples
-            label=f"{group}, {timepoint}", #legends
-            color=colors[group], #colors
-            marker=markers[timepoint], #shape
-            s=75, #size of markers
-            alpha=0.85,
-            edgecolor="black", #edge of shape
-            linewidth=0.4 #border width
-        )
+    ax.scatter(scores[idx, 0],                                  # PC1
+               scores[idx, 1],                                  # PC2
+               label=group,                                     # legend entry
+               color=colors[group],
+               s=75,                                            # marker size
+               alpha=0.85,
+               edgecolor="black",
+               linewidth=0.4)
 
-        for i in idx: # gives each point a name
-            ax.annotate(
-                remaining_samples[i],
-                (scores[i, 0], scores[i, 1]),
-                xytext=(4, 3),
-                textcoords="offset points",
-                fontsize=7
-            )
+    for i in idx:                                               # label each point with its sample name
+        ax.annotate(remaining_samples[i],
+                    (scores[i, 0], scores[i, 1]),
+                    xytext=(4, 3),
+                    textcoords="offset points",
+                    fontsize=7)
 
-ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)") # sets a label for the x axis
+ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
+ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
+ax.set_title("PCA of log2(TPM + 1) expression (excluding outliers)")
 
-ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)") # label for y-axis
-
-ax.set_title("PCA of log2(TPM + 1) expression (excluding outliers)") #gives title to graph
-
-ax.axhline(0, color="gray", linewidth=0.6, alpha=0.5) # details for the axis lines
+ax.axhline(0, color="gray", linewidth=0.6, alpha=0.5)
 ax.axvline(0, color="gray", linewidth=0.6, alpha=0.5)
 ax.legend(frameon=False)
 
-fig.tight_layout() # adjusts spacing
-fig.savefig("PCA_TPM_plot_no_outlier.png",dpi=200,bbox_inches="tight") #saves graph
-plt.show() #shows graph
+fig.tight_layout()
+fig.savefig("PCA_TPM_plot_no_outlier.png", dpi=200, bbox_inches="tight")
+plt.show()
