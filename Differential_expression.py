@@ -21,8 +21,8 @@ df2_mean = df2.mean(axis=1)
 fold_change = (df1_mean + 1) / (df2_mean + 1)     # +1 avoids dividing by zero
 result = pd.DataFrame({
     "gene_name": gene_names,
-    "mean_oxLDL": df1_mean,
-    "mean_Buffer": df2_mean,
+    "mean "+sys.argv[2]: df1_mean,
+    "mean "+sys.argv[6]: df2_mean,
     "fold_change": fold_change,
     "log2FC": np.log2(fold_change),
 })
@@ -38,11 +38,11 @@ result.to_csv("fold_change_all_genes.csv")
 from pydeseq2.dds import DeseqDataSet
 from pydeseq2.ds import DeseqStats
 
-samples = groups["oxLDL"] + groups["Buffer"]
+samples = groups[sys.argv[2]] + groups[sys.argv[6]]
 counts = df[samples].round().astype(int).T            # samples x genes, integer counts
 counts = counts.loc[:, (counts >= 10).sum(axis=0) >= 3]   # drop genes with very low counts
 
-meta = pd.DataFrame({"condition": ["oxLDL"] * len(groups["oxLDL"]) + ["Buffer"] * len(groups["Buffer"])},
+meta = pd.DataFrame({"condition": [sys.argv[2]] * len(groups[sys.argv[2]]) + [sys.argv[6]] * len(groups[sys.argv[6]])},
                     index=samples)
 
 try:
@@ -51,7 +51,7 @@ except TypeError:                                     # older PyDESeq2 versions
     dds = DeseqDataSet(counts=counts, metadata=meta, design_factors="condition")
 dds.deseq2()
 
-stat = DeseqStats(dds, contrast=["condition", "oxLDL", "Buffer"])   # positive log2FC = higher in oxLDL
+stat = DeseqStats(dds, contrast=["condition", sys.argv[2], sys.argv[6]])   # positive log2FC = higher in oxLDL
 stat.summary()
 deseq = stat.results_df.copy()
 deseq.insert(0, "gene_name", gene_names.reindex(deseq.index))
@@ -63,6 +63,3 @@ print("Genes with padj < 0.05 and |log2FC| > 1:",
 print(deseq.head(5))
 deseq.to_csv("pydeseq2_all_genes.csv")
 
-# optional: put your simple fold changes next to the DESeq2 results
-combined = deseq.join(result[["mean_oxLDL", "mean_Buffer", "log2FC"]].rename(columns={"log2FC": "simple_log2FC"}))
-combined.to_csv("pydeseq2_with_simple_fold_change.csv")
