@@ -1,0 +1,109 @@
+import sys
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib import cm
+import seaborn as sns
+
+in_file = sys.argv[1]
+top_n = 50
+groups = {}
+
+# remaining args: a number = how many genes, name:s1,s2,s3 = a condition group
+groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
+          sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
+
+top_n = 50
+min_count = 10
+
+sample_ids = [s for members in groups.values() for s in members]
+# ---------------------------------------------------------------
+# STEP 2: Load the counts table (genes = rows, samples = columns)
+# ---------------------------------------------------------------
+counts = pd.read_csv(in_file, sep=None, engine='python')
+
+missing = [s for s in sample_ids if s not in counts.columns]
+if missing:
+    sys.exit(f'These samples are not in the file: {missing}')
+
+# keep only your samples, labeled by gene name
+# (if a gene name appears twice, keep the more highly expressed copy)
+counts['mean'] = counts[sample_ids].mean(axis=1)
+counts = counts.sort_values('mean', ascending=False).drop_duplicates('gene_name')
+counts = counts.set_index('gene_name')[sample_ids]
+
+# remove genes with very low expression (mostly noise)
+counts = counts[counts.mean(axis=1) >= min_count]
+
+# ---------------------------------------------------------------
+# STEP 3: Normalize
+#   CPM = counts per million, which corrects for different sequencing depth
+#   log2 shrinks the huge range so the plot is readable
+# ---------------------------------------------------------------
+cpm = counts.div(counts.sum(axis=0), axis=1) * 1e6
+log_cpm = np.log2(cpm + 1)
+
+# ---------------------------------------------------------------
+# STEP 4: Keep the most variable genes
+# ---------------------------------------------------------------
+top_genes = log_cpm.var(axis=1).nlargest(top_n).index
+plot_data = log_cpm.loc[top_genes]
+
+# ---------------------------------------------------------------
+# STEP 5: Z-score each gene across samples
+#   red = higher than that gene's average, blue = lower
+# ---------------------------------------------------------------
+sd = plot_data.std(axis=1).replace(0, 1)
+z = plot_data.sub(plot_data.mean(axis=1), axis=0).div(sd, axis=0)
+
+# ---------------------------------------------------------------
+# STEP 6: Color bar that shows which condition each sample belongs to
+# ---------------------------------------------------------------
+palette = dict(zip(groups, sns.color_palette('Set2', len(groups))))
+sample_to_group = {s: g for g, members in groups.items() for s in members}
+condition_colors = pd.Series(sample_to_group).map(palette).loc[sample_ids]
+
+# ---------------------------------------------------------------
+# STEP 7: Draw the heat map (genes are clustered, samples stay in your order)
+# ---------------------------------------------------------------
+sns.set_theme(style='white', font_scale=0.85)
+g = sns.clustermap(
+    z,
+    cmap='vlag',
+    center=0,
+    row_cluster=True,
+    col_cluster=False,
+    col_colors=condition_colors,
+    figsize=(9, max(6, top_n * 0.18)),
+    dendrogram_ratio=(0.16, 0.04),
+    cbar_kws={'label': 'Row Z-score'},
+    xticklabels=True,
+    yticklabels=True,
+)
+g.fig.subplots_adjust(bottom=0.12)
+
+g.ax_row_dendrogram.set_visible(False)
+g.ax_heatmap.set_xlabel('Sample')
+g.ax_heatmap.set_ylabel('Gene')
+g.ax_heatmap.tick_params(axis='x', labelrotation=45)
+
+title = ' vs '.join(groups)
+g.fig.suptitle(f'Top {len(z)} most variable genes: {title}  (log2 CPM + 1, row-scaled)',
+               y=1.0, fontsize=10)
+
+# legend for the condition colors
+for cond, color in palette.items():
+    g.ax_col_dendrogram.bar(0, 0, color=color, label=cond, linewidth=0)
+g.ax_col_dendrogram.legend(loc='center', ncol=len(groups), frameon=False)
+
+# ---------------------------------------------------------------
+# STEP 8: Save next to the input file
+# ---------------------------------------------------------------
+
+
+plt.show()
+
+g.savefig("heatmap.png", dpi=300, bbox_inches='tight')
+
+
+print(f'Genes plotted: {len(z)}   Samples: {sample_ids}')
