@@ -1,4 +1,4 @@
-# Code given by ChatGPT
+
 import pandas as pd
 import numpy as np
 from sklearn.decomposition import PCA
@@ -163,7 +163,7 @@ for group in group_names:
 
 ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
 ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
-ax.set_title("PCA of log2(TPM + 1) expression (excluding outliers)")
+ax.set_title("PCA of log2(TPM + 1) expression")
 
 ax.axhline(0, color="gray", linewidth=0.6, alpha=0.5)
 ax.axvline(0, color="gray", linewidth=0.6, alpha=0.5)
