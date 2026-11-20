@@ -58,8 +58,7 @@ deseq.insert(0, "gene_name", gene_names.reindex(deseq.index))
 deseq = deseq.sort_values("padj")
 
 print("Genes with padj < 0.05:", int((deseq.padj < 0.05).sum()))
-print("Genes with padj < 0.05 and |log2FC| > 1:",
-      int(((deseq.padj < 0.05) & (deseq.log2FoldChange.abs() > 1)).sum()))
+print("Genes with padj < 0.05 and |log2FC| > 1:",int(((deseq.padj < 0.05) & (deseq.log2FoldChange.abs() > 1)).sum()))
 print(deseq.head(5))
 deseq.to_csv("pydeseq2_all_genes.csv")
 
