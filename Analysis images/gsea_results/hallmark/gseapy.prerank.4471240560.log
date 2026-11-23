@@ -1,0 +1,17 @@
+2026-11-20 11:50:19,815 prerank4471240560::[DEBUG   ] Input data is a DataFrame with gene names
+2026-11-20 11:50:19,820 prerank4471240560::[WARNING ] Input data contains NA, filled NA with 0
+2026-11-20 11:50:19,825 prerank4471240560::[WARNING ] Duplicated values found in preranked stats:
+sample	ratio
+baseMean          0.00%
+log2FoldChange    0.00%
+lfcSE             0.00%
+stat              0.00%
+pvalue            0.07%
+padj             39.60%
+The order of those genes will be arbitrary, which may produce unexpected results.
+2026-11-20 11:50:19,825 prerank4471240560::[INFO    ] Parsing data files for GSEA.............................
+2026-11-20 11:50:19,847 prerank4471240560::[INFO    ] 0001 gene_sets have been filtered out when max_size=500 and min_size=15
+2026-11-20 11:50:19,847 prerank4471240560::[INFO    ] 0049 gene_sets used for further statistical testing.....
+2026-11-20 11:50:19,847 prerank4471240560::[INFO    ] Start to run GSEA...Might take a while..................
+2026-11-20 11:50:28,075 prerank4471240560::[INFO    ] Congratulations. GSEApy runs successfully................
+

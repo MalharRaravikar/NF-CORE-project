@@ -4,7 +4,7 @@ import sys
 from pydeseq2.dds import DeseqDataSet
 from pydeseq2.ds import DeseqStats
 from gseapy import Msigdb
-import matplotlib.pyplot as plt
+
 
 
 COUNTS = sys.argv[1]
