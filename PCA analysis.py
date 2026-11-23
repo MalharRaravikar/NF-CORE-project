@@ -7,9 +7,8 @@ from sklearn.metrics import pairwise_distances
 
 # Adding the sys.argv so I can run configurations. This is to prevent hardcoding
 import sys
-#filename1 = "/Users/malhar/PycharmProjects/PythonProject/Final_Project_folder/NF-CORE_project/RNAseq_outputs/salmon.merged.gene_counts.tsv"
-filename = sys.argv[1]
 
+filename = sys.argv[1]
 
 # 1. Load expression data
 df = pd.read_csv(filename, sep="\t", index_col=0)   # first column (gene_id) becomes the row labels
