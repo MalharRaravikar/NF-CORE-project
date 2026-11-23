@@ -1,43 +1,19 @@
 import gseapy as gp
-import pandas as pd
 import sys
-from pydeseq2.dds import DeseqDataSet
-from pydeseq2.ds import DeseqStats
 from gseapy import Msigdb
-
-
+from PyDeseq_fun import Pydeseq
 
 COUNTS = sys.argv[1]
 groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
           sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
 
-df = pd.read_csv(COUNTS, sep="\t", index_col=0)   # gene_id becomes the row index
-gene_names = df.pop("gene_name")                  # keep names separately, leave only numeric columns
-
-samples = groups[sys.argv[2]] + groups[sys.argv[6]]
-counts = df[samples].round().astype(int).T            # samples x genes, integer counts
-counts = counts.loc[:, (counts >= 10).sum(axis=0) >= 3]   # drop genes with very low counts
-
-meta = pd.DataFrame({"condition": [sys.argv[2]] * len(groups[sys.argv[2]]) + [sys.argv[6]] * len(groups[sys.argv[6]])},
-                    index=samples)
-
-try:
-    dds = DeseqDataSet(counts=counts, metadata=meta, design="~condition")
-except TypeError:                                     # older PyDESeq2 versions
-    dds = DeseqDataSet(counts=counts, metadata=meta, design_factors="condition")
-dds.deseq2()
-
-stat = DeseqStats(dds, contrast=["condition", sys.argv[2], sys.argv[6]])   # positive log2FC = higher in oxLDL
-stat.summary()
-deseq = stat.results_df.copy()
-deseq.insert(0, "gene_name", gene_names.reindex(deseq.index))
-deseq = deseq.sort_values("padj")
+res = Pydeseq(COUNTS, groups)
 
 
 # --- Load MSigDB collections ---
 # Ranked list: DESeq2 Wald stat, one value per gene symbol
 rnk = (
-    deseq.dropna(subset=["gene_name", "stat"])
+    res.dropna(subset=["gene_name", "stat"])
          .drop_duplicates(subset="gene_name")
          .set_index("gene_name")["stat"]
          .sort_values(ascending=False)
