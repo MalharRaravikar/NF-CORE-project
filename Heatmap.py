@@ -2,7 +2,6 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from matplotlib import cm
 import seaborn as sns
 
 in_file = sys.argv[1]
@@ -99,7 +98,6 @@ g.ax_col_dendrogram.legend(loc='center', ncol=len(groups), frameon=False)
 # ---------------------------------------------------------------
 # STEP 8: Save next to the input file
 # ---------------------------------------------------------------
-
 
 plt.show()
 
