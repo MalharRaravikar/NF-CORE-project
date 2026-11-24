@@ -16,9 +16,10 @@ in_file = sys.argv[1]
 # Empty dictionary that we will add the groups to
 groups = {}
 
-# remaining args: a number = how many genes, name:s1,s2,s3 = a condition group
-groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
-          sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
+# makes a dictionary with
+for arg in sys.argv[2:]:
+    name, samples = arg.split(":")
+    groups[name] = samples.split(",")
 
 top_n = 50 #keep the top 50 genes
 min_count = 10 #Gene needs to have 10 counts to be considered
