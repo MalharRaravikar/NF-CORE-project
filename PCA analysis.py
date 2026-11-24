@@ -1,4 +1,4 @@
-
+# Import files necessary for this code
 import pandas as pd
 import numpy as np
 from sklearn.decomposition import PCA
@@ -8,7 +8,7 @@ from sklearn.metrics import pairwise_distances
 # Adding the sys.argv so I can run configurations. This is to prevent hardcoding
 import sys
 
-filename = sys.argv[1]
+filename = sys.argv[1] #Uses the configuration file to set a variable to filename
 
 # 1. Load expression data
 df = pd.read_csv(filename, sep="\t", index_col=0)   # first column (gene_id) becomes the row labels
@@ -22,13 +22,8 @@ sample_cols = [c for c in df.columns if c != "Name"] #saves genes name
 
 tpm = df[sample_cols].apply(pd.to_numeric, errors="coerce").fillna(0) #look at only columns and convert to numbers
 
-#filter low expressing genes
-keep = (tpm > 1).sum(axis=1) >= 2 #identify genes with more than 1 tpm for at least 2 samples
-
-tpm_filtered = tpm.loc[keep] # remove genes that are low expressing
-
 # Log2 transformation
-X = np.log2(tpm_filtered + 1).T # convert to a log scale
+X = np.log2(tpm + 1).T # convert to a log scale
 
 # Initial PCA
 pca_initial = PCA(n_components=2) # PCA model for two principal components
@@ -139,35 +134,41 @@ colors = {g: palette[i % 10] for i, g in enumerate(group_names)}
 
 fig, ax = plt.subplots(figsize=(9, 6.5))                       # start the plot
 
-for group in group_names:
+for group in group_names: #ocLDL then control
     idx = [i for i, s in enumerate(remaining_samples) if group_for(s) == group]   # samples in this group
     if not idx:
         continue
 
-    ax.scatter(scores[idx, 0],                                  # PC1
+    ax.scatter(scores[idx, 0],               #Plots the points                   # PC1
                scores[idx, 1],                                  # PC2
                label=group,                                     # legend entry
                color=colors[group],
                s=75,                                            # marker size
-               alpha=0.85,
+               alpha=0.85, #makes the dots a bit transparent
                edgecolor="black",
                linewidth=0.4)
 
     for i in idx:                                               # label each point with its sample name
         ax.annotate(remaining_samples[i],
-                    (scores[i, 0], scores[i, 1]),
-                    xytext=(4, 3),
+                    (scores[i, 0], scores[i, 1]), #The point that needs to be labelled
+                    xytext=(4, 3), #Where the name should be relative to dot
                     textcoords="offset points",
                     fontsize=7)
 
+# Axis labels as PC1 and PC2 with the % rounded to 0.1
 ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}%)")
 ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}%)")
+
+#Labels Title
 ax.set_title("PCA of log2(TPM + 1) expression")
 
+#Adds a reference line at 0 on each axis
 ax.axhline(0, color="gray", linewidth=0.6, alpha=0.5)
 ax.axvline(0, color="gray", linewidth=0.6, alpha=0.5)
+
+#Shows legend (groups) colorcoded
 ax.legend(frameon=False)
 
-fig.tight_layout()
-fig.savefig("PCA_TPM_plot_no_outlier.png", dpi=200, bbox_inches="tight")
-plt.show()
+fig.tight_layout() #Adjusts spacing
+fig.savefig("PCA_TPM_plot_no_outlier.png", dpi=200, bbox_inches="tight") #Saves figure as a separate file
+plt.show() #Shows plot
