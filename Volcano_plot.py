@@ -4,8 +4,13 @@ import matplotlib.pyplot as plt
 from PyDeseq_fun import Pydeseq
 
 COUNTS = sys.argv[1]
-groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
-          sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
+
+groups = {}
+# makes a dictionary with
+for arg in sys.argv[2:]:
+    name, samples = arg.split(":")
+    groups[name] = samples.split(",")
+
 
 res = Pydeseq(COUNTS, groups)
 
@@ -46,7 +51,8 @@ for _, row in top_genes.iterrows():
 
 ax.set_xlabel("log2 fold change")
 ax.set_ylabel("-log10 adjusted p-value")
-ax.set_title(f"Volcano plot: {sys.argv[2]} vs {sys.argv[6]}")
+group_names = list(groups)
+ax.set_title(f"Volcano plot: {group_names[0]} vs {group_names[1]}")
 ax.legend(frameon=False, fontsize=8)
 fig.tight_layout()
 fig.savefig("volcano_plot.png", dpi=300)
