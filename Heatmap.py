@@ -1,21 +1,25 @@
+
+# Import the necessary programs
 import sys
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+#Look at configuration and determine what the file is
 in_file = sys.argv[1]
-top_n = 50
+
+# Empty dictionary that we will add the groups to
 groups = {}
 
 # remaining args: a number = how many genes, name:s1,s2,s3 = a condition group
 groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
           sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
 
-top_n = 50
-min_count = 10
+top_n = 50 #keep the top 50 genes
+min_count = 10 #Gene needs to have 10 counts to be considered
 
-sample_ids = [s for members in groups.values() for s in members]
+sample_ids = [s for members in groups.values() for s in members] #
 # ---------------------------------------------------------------
 # STEP 2: Load the counts table (genes = rows, samples = columns)
 # ---------------------------------------------------------------
@@ -70,7 +74,7 @@ for cond, members in groups.items():
     for n,s in enumerate(members, start=1):
         new_labels[s] = f"{cond} {n}"
 
-z = z.rename(columns=new_labels)  
+z = z.rename(columns=new_labels)
 
 
 # ---------------------------------------------------------------
@@ -94,18 +98,19 @@ g = sns.clustermap(
 #g.fig.subplots_adjust(bottom=0.12)
 
 g.ax_row_dendrogram.set_visible(False)
-g.ax_heatmap.set_xlabel('Sample')
-g.ax_heatmap.set_ylabel('Gene')
+g.ax_heatmap.set_xlabel('Sample', fontsize = 14)
+g.ax_heatmap.set_ylabel('Gene', fontsize = 14)
 g.ax_heatmap.tick_params(axis='x', labelrotation=45)
 
 title = ' vs '.join(groups)
 g.fig.suptitle(f'Top {len(z)} most variable genes: {title}  (log2 CPM + 1, row-scaled)',
-               y=1.0, fontsize=10)
+               y=0.97, fontsize=15)
+
 
 # legend for the condition colors
-for cond, color in palette.items():
-    g.ax_col_dendrogram.bar(0, 0, color=color, label=cond, linewidth=0)
-g.ax_col_dendrogram.legend(loc='center', ncol=len(groups), frameon=False)
+# for cond, color in palette.items():
+#     g.ax_col_dendrogram.bar(0, 0, color=color, label=cond, linewidth=0)
+# g.ax_col_dendrogram.legend(loc='center', ncol=len(groups), frameon=False)
 
 # ---------------------------------------------------------------
 # STEP 8: Save next to the input file
