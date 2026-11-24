@@ -108,17 +108,23 @@ scores_df.index.name = "Sample" # names the column
 scores_df.to_csv("PCA_sample_scores_no_outlier.csv") #saves to a new CSV file
 
 # 7. Save explained variance
-variance_df = pd.DataFrame({"Component": [f"PC{i}" for i in range(1, 6)],"Explained_variance_percent":pca.explained_variance_ratio_ * 100}) #dataframe for variance
+variance_df = pd.DataFrame({"Component": [f"PC{i}" for i in range(1, len(pca.explained_variance_ratio_) + 1)],"Explained_variance_percent":pca.explained_variance_ratio_ * 100}) #dataframe for variance
 
 variance_df.to_csv("PCA_explained_variance_no_outlier.csv",index=False) # saves variance
 
 # 8. Define sample groups from the command line (Name=sample1,sample2,...)
+# 8. Define sample groups from the command line (name:sample1,sample2,...)
 sample_to_group = {}
-args = sys.argv[2:]
-for i in range(0, len(args), 4):          # each group = 1 name + 3 samples
-    name, samples = args[i], args[i + 1:i + 4]
-    for s in samples:
-        sample_to_group[s] = name
+for arg in sys.argv[2:]:
+    if ":" not in arg:
+        sys.exit(f"Bad group argument '{arg}': expected name:s1,s2,s3")
+    name, members = arg.split(":", 1)
+    for s in members.split(","):
+        sample_to_group[s.strip()] = name
+
+missing = [s for s in sample_to_group if s not in sample_cols]
+if missing:
+    sys.exit(f"These samples are not in the counts file: {missing}")
 
 def group_for(sample):
     return sample_to_group.get(sample, "unassigned")   # anything not listed gets flagged
