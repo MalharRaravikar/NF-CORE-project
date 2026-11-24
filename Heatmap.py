@@ -63,6 +63,17 @@ sample_to_group = {s: g for g, members in groups.items() for s in members}
 condition_colors = pd.Series(sample_to_group).map(palette).loc[sample_ids]
 
 # ---------------------------------------------------------------
+# Change Label names
+# ---------------------------------------------------------------
+new_labels = {}
+for cond, members in groups.items():
+    for n,s in enumerate(members, start=1):
+        new_labels[s] = f"{cond} {n}"
+
+z = z.rename(columns=new_labels)  
+
+
+# ---------------------------------------------------------------
 # STEP 7: Draw the heat map (genes are clustered, samples stay in your order)
 # ---------------------------------------------------------------
 sns.set_theme(style='white', font_scale=0.85)
@@ -75,11 +86,12 @@ g = sns.clustermap(
     col_colors=condition_colors,
     figsize=(9, max(6, top_n * 0.18)),
     dendrogram_ratio=(0.16, 0.04),
+    cbar_pos = (0.02, 0.85, 0.03, 0.12),
     cbar_kws={'label': 'Row Z-score'},
     xticklabels=True,
     yticklabels=True,
 )
-g.fig.subplots_adjust(bottom=0.12)
+#g.fig.subplots_adjust(bottom=0.12)
 
 g.ax_row_dendrogram.set_visible(False)
 g.ax_heatmap.set_xlabel('Sample')
