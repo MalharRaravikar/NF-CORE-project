@@ -6,6 +6,10 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+
+# ---------------------------------------------------------------
+# STEP 1: Read configuration file and make data ready
+# ---------------------------------------------------------------
 #Look at configuration and determine what the file is
 in_file = sys.argv[1]
 
@@ -19,21 +23,23 @@ groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
 top_n = 50 #keep the top 50 genes
 min_count = 10 #Gene needs to have 10 counts to be considered
 
-sample_ids = [s for members in groups.values() for s in members] #
+sample_ids = [s for members in groups.values() for s in members] #Makes the list of sample names
+
+
 # ---------------------------------------------------------------
 # STEP 2: Load the counts table (genes = rows, samples = columns)
 # ---------------------------------------------------------------
-counts = pd.read_csv(in_file, sep=None, engine='python')
+counts = pd.read_csv(in_file, sep=None, engine='python') #Load the table from the configuration file
 
-missing = [s for s in sample_ids if s not in counts.columns]
+missing = [s for s in sample_ids if s not in counts.columns] #Code checks if there is a sample in the table
 if missing:
     sys.exit(f'These samples are not in the file: {missing}')
 
 # keep only your samples, labeled by gene name
 # (if a gene name appears twice, keep the more highly expressed copy)
-counts['mean'] = counts[sample_ids].mean(axis=1)
-counts = counts.sort_values('mean', ascending=False).drop_duplicates('gene_name')
-counts = counts.set_index('gene_name')[sample_ids]
+counts['mean'] = counts[sample_ids].mean(axis=1) #temporary mean column
+counts = counts.sort_values('mean', ascending=False).drop_duplicates('gene_name') #sort column by mean
+counts = counts.set_index('gene_name')[sample_ids] #Only keeps the gene_name column, dropping the mean column
 
 # remove genes with very low expression (mostly noise)
 counts = counts[counts.mean(axis=1) >= min_count]
@@ -43,34 +49,34 @@ counts = counts[counts.mean(axis=1) >= min_count]
 #   CPM = counts per million, which corrects for different sequencing depth
 #   log2 shrinks the huge range so the plot is readable
 # ---------------------------------------------------------------
-cpm = counts.div(counts.sum(axis=0), axis=1) * 1e6
-log_cpm = np.log2(cpm + 1)
+cpm = counts.div(counts.sum(axis=0), axis=1) * 1e6 #totals sample and makes it equal to 1
+log_cpm = np.log2(cpm + 1) #log-transforms the values
 
 # ---------------------------------------------------------------
 # STEP 4: Keep the most variable genes
 # ---------------------------------------------------------------
-top_genes = log_cpm.var(axis=1).nlargest(top_n).index
-plot_data = log_cpm.loc[top_genes]
+top_genes = log_cpm.var(axis=1).nlargest(top_n).index #computes the variance and looks at the top number of genes
+plot_data = log_cpm.loc[top_genes] #changes data table so its only those top genes
 
 # ---------------------------------------------------------------
 # STEP 5: Z-score each gene across samples
 #   red = higher than that gene's average, blue = lower
 # ---------------------------------------------------------------
-sd = plot_data.std(axis=1).replace(0, 1)
-z = plot_data.sub(plot_data.mean(axis=1), axis=0).div(sd, axis=0)
+sd = plot_data.std(axis=1).replace(0, 1) #divides each row by standard deviation
+z = plot_data.sub(plot_data.mean(axis=1), axis=0).div(sd, axis=0) #gets mean for the row
 
 # ---------------------------------------------------------------
 # STEP 6: Color bar that shows which condition each sample belongs to
 # ---------------------------------------------------------------
-palette = dict(zip(groups, sns.color_palette('Set2', len(groups))))
-sample_to_group = {s: g for g, members in groups.items() for s in members}
-condition_colors = pd.Series(sample_to_group).map(palette).loc[sample_ids]
+palette = dict(zip(groups, sns.color_palette('Set2', len(groups)))) #assigns color to each group
+sample_to_group = {s: g for g, members in groups.items() for s in members} # reverse the dictionary so the key is the group name and the value is the condition
+condition_colors = pd.Series(sample_to_group).map(palette).loc[sample_ids] # turns sample condition to color and puts them in order
 
 # ---------------------------------------------------------------
 # Change Label names
 # ---------------------------------------------------------------
-new_labels = {}
-for cond, members in groups.items():
+new_labels = {} #makes a dictionary for new labels because we did not want the SRR files as labels
+for cond, members in groups.items(): #
     for n,s in enumerate(members, start=1):
         new_labels[s] = f"{cond} {n}"
 

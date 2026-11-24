@@ -9,18 +9,28 @@ def Pydeseq(File, groups): #Function takes in file and group dictionaries
 
     df = pd.read_csv(File, sep="\t", index_col=0)  # gene_id becomes the row index
     gene_names = df.pop("gene_name")  # keep names separately, leave only numeric columns
-    samples = groups[sys.argv[2]] + groups[sys.argv[6]] # For the configuration file format, this is the
-    counts = df[samples].round().astype(int).T  # samples x genes, integer counts
+
+    samples = [s for group in groups.values() for s in group]
+    conditions = [name for name, group in groups.items() for _ in group]
+
+    #samples = groups[sys.argv[2]] + groups[sys.argv[6]] # For the configuration file format, this is the
+    try:
+        counts = df[samples].round().astype(int).T  # samples x genes, integer counts
+    except KeyError:
+        return "Sample not found"
     counts = counts.loc[:, (counts >= 10).sum(axis=0) >= 3]  # drop genes with very low counts
 
-    meta = pd.DataFrame(
-        {"condition": [sys.argv[2]] * len(groups[sys.argv[2]]) + [sys.argv[6]] * len(groups[sys.argv[6]])},
-        index=samples) # Builds the data table
+    meta = pd.DataFrame({"condition": conditions}, index=samples)
 
     dds = DeseqDataSet(counts=counts, metadata=meta, design="~condition") #adds the count matrix to data table
     dds.deseq2() #Fits the model (normalizes the size factor, estimates dispersion, and negative binomial)
 
-    stat = DeseqStats(dds, contrast=["condition", sys.argv[2], sys.argv[6]], quiet = True)  # positive log2FC = higher in oxLDL. The quiet = True just prevent the code from printing a table
+    # default contrast: first group vs second group
+    group_names = list(groups)
+    numerator =  group_names[0]  # positive log2FC = higher in this group
+    denominator = group_names[1]
+
+    stat = DeseqStats(dds, contrast=["condition", numerator, denominator], quiet=True)  # positive log2FC = higher in oxLDL. The quiet = True just prevent the code from printing a table
     stat.summary() #runs the Wald test
     deseq = stat.results_df.copy() #Makes a copy so that the original file isnt altered
     deseq.insert(0, "gene_name", gene_names.reindex(deseq.index))
