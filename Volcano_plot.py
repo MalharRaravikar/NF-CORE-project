@@ -1,23 +1,22 @@
-import sys
 import numpy as np
 import matplotlib.pyplot as plt
 from PyDeseq_fun import Pydeseq
+from pathlib import Path
+from Input_file import get_args
 
-COUNTS = sys.argv[1]
-
-groups = {}
-# makes a dictionary with
-for arg in sys.argv[2:]:
-    name, samples = arg.split(":")
-    groups[name] = samples.split(",")
+args = get_args()
+outdir = Path(args.outdir)
+outdir.mkdir(parents=True, exist_ok=True)
 
 
-res = Pydeseq(COUNTS, groups)
+res = Pydeseq(args.counts_file, args.groups,
+              args.numerator, args.denominator,
+              min_count=args.min_count, min_samples=args.min_samples)
 
 
-padj_cutoff = 0.05      # significance cutoff
-lfc_cutoff = 1          # fold-change cutoff (log2)
-n_labels = 15           # how many top genes to label
+padj_cutoff = args.padj      # significance cutoff
+lfc_cutoff = args.lfc          # fold-change cutoff (log2)
+n_labels = args.n_label           # how many top genes to label
 
 # Keep genes that have a p-value, and compute the y-axis value
 plot_df = res.dropna(subset=["log2FoldChange", "padj"]).copy()
@@ -51,7 +50,7 @@ for _, row in top_genes.iterrows():
 
 ax.set_xlabel("log2 fold change")
 ax.set_ylabel("-log10 adjusted p-value")
-group_names = list(groups)
+group_names = list(args.groups)
 ax.set_title(f"Volcano plot: {group_names[0]} vs {group_names[1]}")
 ax.legend(frameon=False, fontsize=8)
 fig.tight_layout()
