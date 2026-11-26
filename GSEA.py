@@ -1,18 +1,16 @@
 import gseapy as gp
-import sys
 from gseapy import Msigdb
 from PyDeseq_fun import Pydeseq
+from pathlib import Path
+from Input_file import get_args
 
-COUNTS = sys.argv[1]
+args = get_args()
+outdir = Path(args.outdir)
+outdir.mkdir(parents=True, exist_ok=True)
 
-
-groups = {}
-# makes a dictionary with
-for arg in sys.argv[2:]:
-    name, samples = arg.split(":")
-    groups[name] = samples.split(",")
-
-res = Pydeseq(COUNTS, groups)
+res = Pydeseq(args.counts_file, args.groups,
+              args.numerator, args.denominator,
+              min_count=args.min_count, min_samples=args.min_samples)
 
 
 # --- Load MSigDB collections ---
@@ -41,13 +39,13 @@ res.to_csv("gsea_results/hallmark_results.csv")
 print(res[["Term", "NES", "FDR q-val"]].head(10))
 
 # One classic 3-panel enrichment plot per significant set
-sig = res[res["FDR q-val"] < 0.05].Term.tolist()
+sig = res[res["FDR q-val"] < args.padj].Term.tolist()
 for term in sig:
     gp.gseaplot(rank_metric=pre_res.ranking, term=term,
                 ofname=f"gsea_results/gsea_{term}.png",
                 **pre_res.results[term])
 
-group_names = list(groups)
+group_names = list(args.groups)
 for term in sig:
     clean_term = term.replace("_", " ")
     gp.gseaplot(
