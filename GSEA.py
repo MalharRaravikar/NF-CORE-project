@@ -4,8 +4,13 @@ from gseapy import Msigdb
 from PyDeseq_fun import Pydeseq
 
 COUNTS = sys.argv[1]
-groups = {sys.argv[2]: [sys.argv[3], sys.argv[4], sys.argv[5]],
-          sys.argv[6]: [sys.argv[7], sys.argv[8], sys.argv[9]]}
+
+
+groups = {}
+# makes a dictionary with
+for arg in sys.argv[2:]:
+    name, samples = arg.split(":")
+    groups[name] = samples.split(",")
 
 res = Pydeseq(COUNTS, groups)
 
@@ -42,13 +47,14 @@ for term in sig:
                 ofname=f"gsea_results/gsea_{term}.png",
                 **pre_res.results[term])
 
+group_names = list(groups)
 for term in sig:
     clean_term = term.replace("_", " ")
     gp.gseaplot(
         rank_metric=pre_res.ranking,
         term=clean_term,
-        pheno_pos=sys.argv[2],               # positive stat side (up in oxLDL)
-        pheno_neg=sys.argv[6],               # negative stat side (up in Buffer)
+        pheno_pos=group_names[0],               # positive stat side (up in oxLDL)
+        pheno_neg=group_names[1],               # negative stat side (up in Buffer)
         ofname=f"gsea_results/gsea_{term}.png",
         **pre_res.results[term],
     )
