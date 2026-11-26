@@ -5,23 +5,30 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-
+from pathlib import Path
+from Input_file import get_args
 
 # ---------------------------------------------------------------
 # STEP 1: Read configuration file and make data ready
 # ---------------------------------------------------------------
 #Look at configuration and determine what the file is
-in_file = sys.argv[1]
+args = get_args()
+outdir = Path(args.outdir)
+outdir.mkdir(parents=True, exist_ok=True)
 
-# Empty dictionary that we will add the groups to
-groups = {}
 
-# makes a dictionary with
-for arg in sys.argv[2:]:
-    name, samples = arg.split(":")
-    groups[name] = samples.split(",")
+# in_file = sys.argv[1]
+#
+# # Empty dictionary that we will add the groups to
+# groups = {}
+#
+# # makes a dictionary with
+# for arg in sys.argv[2:]:
+#     name, samples = arg.split(":")
+#     groups[name] = samples.split(",")
 
-top_n = 50 #keep the top 50 genes
+
+top_n = args.top_genes #if no configuration is input, will default to 50
 min_count = 10 #Gene needs to have 10 counts to be considered
 
 sample_ids = [s for members in groups.values() for s in members] #Makes the list of sample names
