@@ -2,6 +2,7 @@ from Input_file import get_args
 from PyDeseq_fun import Pydeseq #Import function from different file
 from pathlib import Path
 
+
 args = get_args() #Gets the inputs from the config file
 
 res = Pydeseq(args.counts_file, args.groups,
