@@ -4,14 +4,16 @@ import numpy as np
 from sklearn.decomposition import PCA
 import matplotlib.pyplot as plt
 from sklearn.metrics import pairwise_distances
+from pathlib import Path
+from Input_file import get_args
 
-# Adding the sys.argv so I can run configurations. This is to prevent hardcoding
-import sys
-
-filename = sys.argv[1] #Uses the configuration file to set a variable to filename
+# Getting data from the configuration file
+args = get_args()
+outdir = Path(args.outdir)
+outdir.mkdir(parents=True, exist_ok=True)
 
 # 1. Load expression data
-df = pd.read_csv(filename, sep="\t", index_col=0)   # first column (gene_id) becomes the row labels
+df = pd.read_csv(args.counts_file, sep="\t", index_col=0)   # first column (gene_id) becomes the row labels
 df = df.select_dtypes(include="number")              # keeps only numeric columns -> the SRR samples
 sample_cols = list(df.columns)                    # now only SRR columns
 
@@ -26,7 +28,7 @@ tpm = df[sample_cols].apply(pd.to_numeric, errors="coerce").fillna(0) #look at o
 X = np.log2(tpm + 1).T # convert to a log scale
 
 # Initial PCA
-pca_initial = PCA(n_components=2) # PCA model for two principal components
+pca_initial = PCA(n_components=args.outlier_pcs) # PCA model for two principal components
 initial_scores = pca_initial.fit_transform(X) # perform PCA
 
 # Detect outliers:
@@ -77,7 +79,7 @@ else:
 # Save outlier detection results
 outlier_results = pd.DataFrame({"Sample": sample_cols,"Nearest_neighbor_distance": nearest_distances,"Outlier": [s in outliers for s in sample_cols]})
 
-outlier_results.to_csv("PCA_outlier_detection.csv",index=False) # Saves the name of outlier to a new CSV.
+outlier_results.to_csv(outdir/"PCA_outlier_detection.csv",index=False) # Saves the name of outlier to a new CSV.
 
 #Remove outliers:
 remaining_samples = [s for s in sample_cols if s not in outliers]
@@ -89,12 +91,12 @@ print("Samples removed:", len(outliers))
 print("Samples remaining:", len(remaining_samples))
 
 # Filter genes
-keep = (tpm_clean > 1).sum(axis=1) >= 2 # similar to last time this block of code keeps only the genes that are expressed
+keep = (tpm_clean > args.pca_min_expr).sum(axis=1) >= args.pca_min_samples # similar to last time this block of code keeps only the genes that are expressed
 tpm_filtered = tpm_clean.loc[keep]
 X_clean = np.log2(tpm_filtered + 1).T
 
 # 5. Run PCA
-pca = PCA(n_components=min(5, X_clean.shape[0], X_clean.shape[1])) #get PCA ready
+pca = PCA(n_components=min(args.n_components, X_clean.shape[0], X_clean.shape[1])) #get PCA ready
 
 scores = pca.fit_transform(X_clean) #run the PCA
 
@@ -105,26 +107,26 @@ print("Variance explained (%):",np.round(pca.explained_variance_ratio_ * 100, 2)
 # 6. Save sample coordinates
 scores_df = pd.DataFrame(scores[:, :2],columns=["PC1", "PC2"],index=remaining_samples) # makes a dataframe with the PCA coordinates
 scores_df.index.name = "Sample" # names the column
-scores_df.to_csv("PCA_sample_scores_no_outlier.csv") #saves to a new CSV file
+scores_df.to_csv(outdir/"PCA_sample_scores_no_outlier.csv") #saves to a new CSV file
 
 # 7. Save explained variance
 variance_df = pd.DataFrame({"Component": [f"PC{i}" for i in range(1, len(pca.explained_variance_ratio_) + 1)],"Explained_variance_percent":pca.explained_variance_ratio_ * 100}) #dataframe for variance
 
-variance_df.to_csv("PCA_explained_variance_no_outlier.csv",index=False) # saves variance
+variance_df.to_csv(outdir/"PCA_explained_variance_no_outlier.csv",index=False) # saves variance
 
-# 8. Define sample groups from the command line (Name=sample1,sample2,...)
-# 8. Define sample groups from the command line (name:sample1,sample2,...)
-sample_to_group = {}
-for arg in sys.argv[2:]:
-    if ":" not in arg:
-        sys.exit(f"Bad group argument '{arg}': expected name:s1,s2,s3")
-    name, members = arg.split(":", 1)
-    for s in members.split(","):
-        sample_to_group[s.strip()] = name
+#8. Define sample groups from the command line (Name=sample1,sample2,...)
 
-missing = [s for s in sample_to_group if s not in sample_cols]
-if missing:
-    sys.exit(f"These samples are not in the counts file: {missing}")
+sample_to_group =  args.sample_to_group
+# for arg in sys.argv[2:]:
+#     if ":" not in arg:
+#         sys.exit(f"Bad group argument '{arg}': expected name:s1,s2,s3")
+#     name, members = arg.split(":", 1)
+#     for s in members.split(","):
+#         sample_to_group[s.strip()] = name
+#
+# missing = [s for s in sample_to_group if s not in sample_cols]
+# if missing:
+#     sys.exit(f"These samples are not in the counts file: {missing}")
 
 def group_for(sample):
     return sample_to_group.get(sample, "unassigned")   # anything not listed gets flagged
@@ -135,6 +137,9 @@ if any(s not in sample_to_group for s in remaining_samples):
 
 palette = plt.cm.tab10.colors
 colors = {g: palette[i % 10] for i, g in enumerate(group_names)}
+
+sample_to_group = args.sample_to_group
+
 
 # 9. Plot PCA
 
@@ -176,5 +181,5 @@ ax.axvline(0, color="gray", linewidth=0.6, alpha=0.5)
 ax.legend(frameon=False)
 
 fig.tight_layout() #Adjusts spacing
-fig.savefig("PCA_TPM_plot_no_outlier.png", dpi=200, bbox_inches="tight") #Saves figure as a separate file
+fig.savefig(outdir/"PCA_TPM_plot_no_outlier.png", dpi=200, bbox_inches="tight") #Saves figure as a separate file
 plt.show() #Shows plot
