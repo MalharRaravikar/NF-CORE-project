@@ -41,6 +41,9 @@ def get_args(argv=None):
     p.add_argument("--top-genes", type=int, default=50)
     p.add_argument("--min-count", type=int, default=10)
 
+    #for Volcano plot
+    p.add_argument("--n-label", type=int, default=15, help="Number of top genes to label")
+
     args = p.parse_args(argv)
 
     # Post-processing and validation, done once for every script
