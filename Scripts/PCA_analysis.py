@@ -117,16 +117,6 @@ variance_df.to_csv(outdir/"PCA_explained_variance_no_outlier.csv",index=False) #
 #8. Define sample groups from the command line (Name=sample1,sample2,...)
 
 sample_to_group =  args.sample_to_group
-# for arg in sys.argv[2:]:
-#     if ":" not in arg:
-#         sys.exit(f"Bad group argument '{arg}': expected name:s1,s2,s3")
-#     name, members = arg.split(":", 1)
-#     for s in members.split(","):
-#         sample_to_group[s.strip()] = name
-#
-# missing = [s for s in sample_to_group if s not in sample_cols]
-# if missing:
-#     sys.exit(f"These samples are not in the counts file: {missing}")
 
 def group_for(sample):
     return sample_to_group.get(sample, "unassigned")   # anything not listed gets flagged
