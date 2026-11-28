@@ -16,7 +16,7 @@ Steps for pipeline:
 
 -----
 1. Data: 
-The research study I studied has 2 condition groups: oxLDL and Buffer.
+Look at the NCBI GEO to identify the different conditions and the SRR file associated with it. For example:
 
 oxLDL SRR files: SRR32051509, SRR32051510, SRR32051511
 
@@ -100,3 +100,46 @@ Download with portal file browser:
 4. Click on "Download" in the top right
 
 The gene counts table is only a few MB, so it should download normally. Then check if your file is downloaded on the computer.
+
+
+----------
+Using the .py files for analysis
+-----------
+
+Input Configuration:
+The argv configuration is the list of command-line arguments I pass to each script. The Input_file.py script takes these arguments and uses Python's Argparse tool to read and validate those arguments. The analysis scripts call upon Input_file.py in order to get the inputs.
+
+To change a threshold or sample groups, you can just change the argument and not the code. Every script will then work on the same cutoffs.
+
+Example argumment string that I used:
+
+ <img width="845" height="154" alt="Screenshot 2026-11-27 at 4 10 44 PM" src="https://github.com/user-attachments/assets/29c7f225-59c5-4b1e-8f09-e5e36b3e99e3" />
+
+The first argument is the filepath for Gene Counts. Input what the file path is for your computer.
+
+The next argument is the condition and the SRR files associated with that. It needs to be the in the format: Condition_name:SRR1,SRR2,SRR3...
+
+Additionally, there are flag which you can use to adjust the necessary parameters as per your needs. To do this, you have to type '--' followed by the name of the variable and then the value you want to change it to. For example, value for padj can be adjusted by doing: --padj=0.05 or --padj 0.05
+
+You can use --help to get access to all the information about how to structure the arguments. The program will tell you what files you need to upload, how to format the conditions and sample names, and what the values are set to for default. Results:
+
+<img width="612" height="644" alt="Screenshot 2026-11-27 at 4 23 32 PM" src="https://github.com/user-attachments/assets/6b4aa6ea-9606-45f5-a2e2-9f82746cc8f8" />
+<img width="612" height="322" alt="Screenshot 2026-11-27 at 4 23 57 PM" src="https://github.com/user-attachments/assets/e2b765b3-7134-4be3-a7b3-36892d605e97" />
+
+-------------
+
+Running the script:
+
+These are all the scripts I have included:
+- Input_file: Only organizes your input arguments and gets called upon by all the other scripts.
+- PyDeseq_fun: Uses the Python library to normalize the data and return a table of statistical results
+- Differential_expression: Calls upon the PyDeseq_fun to analyze which gene show different level of expression in the conditions
+- PCA_analysis: Runs a PCA on the Gene Counts CSV and plots the data
+- Heatmap: Uses the Log2Fold change to make a heat map plot to show gene expression
+- Volcano_plot: Uses the PyDeseq2 function to get the differentially expressed genes and graph them as a volcano plot
+- GSEA: Uses the Python library MSigDB to run a GSEA analysis and graph all the biological pathways that are up or down regulated in the conditions.
+- All_analysis: A single python file that calls upon all the other ones. Allows to see all the results by simply running one script.
+
+
+
+
