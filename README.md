@@ -1,13 +1,15 @@
 NF-Core RNAseq project
+-
 
-Paper I looked at: 
+Paper I looked at:
+
 Brown, T. A., Chalisey, A., Jiang, J., & O'Callaghan, C. A. (2026). Oxidized LDL Induces Pro-Inflammatory Transcriptomic and Epigenomic Responses in Human CD4+ T Cells. FASEB journal : official publication of the Federation of American Societies for Experimental Biology, 40(4), e71571. https://doi.org/10.1096/fj.202503657R
 
 
-Goal: Run the RNA SRR files through the NF-Core RNAseq pipeline. Analyze the results.
+**Goal:** Run the RNA SRR files through the NF-Core RNAseq pipeline. Analyze the results.
 
 
-Steps for pipeline:
+**Steps for pipeline:**
 1. Understand Data
 2. Set up SDSC Expanse Terminal
 3. Downloading FASTQ files
@@ -15,7 +17,8 @@ Steps for pipeline:
 5. Download results to own computes
 
 -----
-1. Data: 
+**1. Data:** 
+
 Look at the NCBI GEO to identify the different conditions and the SRR file associated with it. For example:
 
 oxLDL SRR files: SRR32051509, SRR32051510, SRR32051511
@@ -23,10 +26,12 @@ oxLDL SRR files: SRR32051509, SRR32051510, SRR32051511
 Buffer SRR files: SRR32051512, SRR32051513, SRR32051514
 
 -------
-2. SDSC Expanse terminal:
+**2. SDSC Expanse terminal:**
 Need username, Slurm account/allocation, Project Directory
 
-Get a shell:
+SRA Toolkit Version: 2.10.9
+
+**Get a shell:**
 
 Option A = Browser shell
 Log in to the Expanse portal (Open OnDemand) with ACCESS credentials and open Clusters > Expanse Shell Access.
@@ -35,12 +40,12 @@ Option B = SSH from a laptop. When I was running this program, the SSH key was n
 
 <img width="1288" height="715" alt="Screenshot 2026-11-27 at 12 18 31 PM" src="https://github.com/user-attachments/assets/58bc9d2a-ede2-4ba4-b7da-9f405b5a9d83" />
 
-Confirm the account and modules:
+**Confirm the account and modules:**
 
 <img width="493" height="90" alt="Screenshot 2026-11-27 at 12 48 45 PM" src="https://github.com/user-attachments/assets/8793664f-d00d-41d4-9924-a2bb07e46751" />
 
 -------
-3. Download the FASTQ files:
+**3. Download the FASTQ files:**
 
 Work inside the project directory.
 
@@ -53,11 +58,11 @@ The next block of code will run inside an sbatch script. Each job writes a sra_d
 Each SRR sample should have two files as the RNA data was paired. This may not always be the case depending on the study. However, this block is important to check if all the correct files are downloaded.
 
 --------
-4. Pipeline
+**4. Pipeline**
 
 For my project, I choose to work with the nf-core/rnaseq pipeline, specifically the STAR/Salmon pathway. The Brown et al. study ran STAR alignment manually.
 
-Flowchart for how the pipeline works:
+**Flowchart for how the pipeline works:**
 
 <img width="710" height="320" alt="Screenshot 2026-11-27 at 12 56 34 PM" src="https://github.com/user-attachments/assets/4bc30ee4-7ec7-4c18-a8b0-0315b406f5ed" />
 
@@ -86,7 +91,7 @@ The pipeline produces
 - BAMs.
 
 -----------
-5. Downloaded results onto own laptop
+**5. Downloaded results onto own laptop**
 
 First step is to identify what files you wish to download. For my project, I downloaded the Gene Counts, HTML, Gene Length, and Gene TPM. I however only used the Gene Counts file.
 
@@ -106,12 +111,12 @@ The gene counts table is only a few MB, so it should download normally. Then che
 Using the .py files for analysis
 -----------
 
-Input Configuration:
+**Input Configuration:**
 The argv configuration is the list of command-line arguments I pass to each script. The Input_file.py script takes these arguments and uses Python's Argparse tool to read and validate those arguments. The analysis scripts call upon Input_file.py in order to get the inputs.
 
 To change a threshold or sample groups, you can just change the argument and not the code. Every script will then work on the same cutoffs.
 
-Example argumment string that I used:
+**Example argumment string that I used:**
 
  <img width="845" height="154" alt="Screenshot 2026-11-27 at 4 10 44 PM" src="https://github.com/user-attachments/assets/29c7f225-59c5-4b1e-8f09-e5e36b3e99e3" />
 
@@ -129,7 +134,7 @@ You can use --help to get access to all the information about how to structure t
 -------------
 
 Running the script:
-
+-
 These are all the scripts I have included:
 - Input_file: Only organizes your input arguments and gets called upon by all the other scripts.
 - PyDeseq_fun: Uses the Python library to normalize the data and return a table of statistical results
@@ -140,16 +145,39 @@ These are all the scripts I have included:
 - GSEA: Uses the Python library MSigDB to run a GSEA analysis and graph all the biological pathways that are up or down regulated in the conditions.
 - All_analysis: A single python file that calls upon all the other ones. Allows to see all the results by simply running one script.
 
-Details on the scripts:
-
+Results on the scripts:
+-
 Differential Expression:
-![Screenshot 2026-11-28 at 9.39.54 AM.png](../../../../../../var/folders/xp/gphlw9tn5qd2b6c_vg02pxrw0000gn/T/TemporaryItems/NSIRD_screencaptureui_LCiOJ0/Screenshot%202026-11-28%20at%209.39.54%E2%80%AFAM.png)
+- Result is a CSV with each row being a gene and the columns the statistical values
+- baseMean = How abundant the gene is overall
+- log2Fold = How much the gene frequency changed. +1 = twice as high in sample
+- stat = Wald statistics: the fold change divided by statistics
+- pvalue = Chance of seeing a change if there is no significance
+- padj = p-value correct for testing ~20,000 genes
 
 PCA:
-![Screenshot 2026-11-28 at 9.41.04 AM.png](../../../../../../var/folders/xp/gphlw9tn5qd2b6c_vg02pxrw0000gn/T/TemporaryItems/NSIRD_screencaptureui_I3tkpR/Screenshot%202026-11-28%20at%209.41.04%E2%80%AFAM.png)
+- Looks like a scatterplot with 1 dot per sample.
+- Squeezes thousands of genes into a few axes that capture the biggest differences between samples.
+- Samples that sit close together have similar expression overall.
 
+
+Volcano Plot:
+- Looks like a scatterplot shaped like a V
+- Each dot is 1 gene
+- X-axis = log2foldChange
+- Y-axis = -log(padj)
+- Colored dots in the upper corners pass both cutoffs (--padj and --lfc)
 
 Heatmap:
+- Looks like a grid of colored squares
+- Each row is a gene (graphing the top n variable genes)
+- Red means high expression and blue means low expression
+
+GSEA:
+- Instead of looking at a specific gene, it looks at a whole pathway
+- Uses MSigDB Hallmark database to identify which genes are associated with biological processes
+- Positive NES = the pathway is up
+- Negative NES = the pathway is down
 
 
 
