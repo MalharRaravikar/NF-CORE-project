@@ -13,7 +13,7 @@ res = Pydeseq(args.counts_file, args.groups,
               min_count=args.min_count, min_samples=args.min_samples)
 
 
-# --- Load MSigDB collections ---
+# --- Load A collections ---
 # Ranked list: DESeq2 Wald stat, one value per gene symbol
 rnk = (
     res.dropna(subset=["gene_name", "stat"])

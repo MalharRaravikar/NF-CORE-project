@@ -1,6 +1,6 @@
 
 import argparse
-import sys
+
 
 def parse_group(text):
     """'oxLDL:SRR1,SRR2,SRR3' -> ('oxLDL', ['SRR1', 'SRR2', 'SRR3'])"""
