@@ -140,6 +140,16 @@ These are all the scripts I have included:
 - GSEA: Uses the Python library MSigDB to run a GSEA analysis and graph all the biological pathways that are up or down regulated in the conditions.
 - All_analysis: A single python file that calls upon all the other ones. Allows to see all the results by simply running one script.
 
+Details on the scripts:
+
+Differential Expression:
+![Screenshot 2026-11-28 at 9.39.54 AM.png](../../../../../../var/folders/xp/gphlw9tn5qd2b6c_vg02pxrw0000gn/T/TemporaryItems/NSIRD_screencaptureui_LCiOJ0/Screenshot%202026-11-28%20at%209.39.54%E2%80%AFAM.png)
+
+PCA:
+![Screenshot 2026-11-28 at 9.41.04 AM.png](../../../../../../var/folders/xp/gphlw9tn5qd2b6c_vg02pxrw0000gn/T/TemporaryItems/NSIRD_screencaptureui_I3tkpR/Screenshot%202026-11-28%20at%209.41.04%E2%80%AFAM.png)
+
+
+Heatmap:
 
 
 
