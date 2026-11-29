@@ -1,19 +1,22 @@
+#Import all the necessary packages
 import numpy as np
 import matplotlib.pyplot as plt
 from PyDeseq_fun import Pydeseq
 from pathlib import Path
 from Input_file import get_args
 
+#Get input from config file
 args = get_args()
 outdir = Path(args.outdir)
 outdir.mkdir(parents=True, exist_ok=True)
 
-
+# Puts a series of parameters into the DEseq2 file
 res = Pydeseq(args.counts_file, args.groups,
               args.numerator, args.denominator,
               min_count=args.min_count, min_samples=args.min_samples)
 
 
+# the parameters for making the graph. Gets the values from default in the config file unless user changed it
 padj_cutoff = args.padj      # significance cutoff
 lfc_cutoff = args.lfc          # fold-change cutoff (log2)
 n_labels = args.n_label           # how many top genes to label
@@ -43,11 +46,12 @@ ax.axvline(lfc_cutoff, color="black", linestyle="--", linewidth=1)
 ax.axvline(-lfc_cutoff, color="black", linestyle="--", linewidth=1)
 
 # Label the most significant genes
-top_genes = plot_df[significant].nsmallest(n_labels, "padj")
+top_genes = plot_df[significant].nsmallest(n_labels, "padj") #user can change the number of genes to label in the command line
 for _, row in top_genes.iterrows():
     ax.annotate(str(row["gene_name"]), (row["log2FoldChange"], row["neg_log10_padj"]),
                 xytext=(4, 4), textcoords="offset points", fontsize=7)
 
+#gives the axis labels
 ax.set_xlabel("log2 fold change")
 ax.set_ylabel("-log10 adjusted p-value")
 group_names = list(args.groups)
@@ -56,4 +60,3 @@ ax.legend(frameon=False, fontsize=8)
 fig.tight_layout()
 fig.savefig("volcano_plot.png", dpi=300)
 plt.show()
-#print("Saved volcano_plot.png")
